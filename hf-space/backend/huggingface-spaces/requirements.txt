@@ -1,0 +1,23 @@
+# Core Web Framework
+fastapi==0.136.0
+uvicorn[standard]==0.44.0
+python-multipart==0.0.26
+websockets==16.0
+pydantic==2.13.2
+
+# AI/ML Libraries
+torch==2.11.0
+transformers==5.5.4
+
+# Audio Processing
+librosa==1.0.0
+soundfile==0.14.0
+resampy==0.4.3
+numpy==2.4.1
+
+# Models
+openai-whisper==20250625
+demucs==4.0.1
+
+# Utilities
+pyyaml==6.0.1

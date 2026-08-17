@@ -1,0 +1,115 @@
+# Sinhala Dubber Backend Configuration
+
+# Server Settings
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  reload: false
+  log_level: "info"
+  max_concurrent_connections: 10
+  websocket_ping_interval: 30
+  websocket_ping_timeout: 10
+
+# Model Configuration
+models:
+  # Speech-to-Text (Whisper)
+  whisper:
+    model_name: "openai/whisper-large-v3"
+    device: "cuda"  # or "cpu"
+    compute_type: "float16"  # float16, int8, float32
+    language: "auto"  # auto-detect or specify
+    task: "transcribe"
+    
+  # Translation (NLLB)
+  nllb:
+    model_name: "facebook/nllb-200-3.3B"
+    # Alternative smaller model: "facebook/nllb-200-distilled-600M"
+    device: "cuda"
+    target_language: "sin_Sinh"  # Sinhala
+    max_length: 200
+    num_beams: 5
+    early_stopping: true
+    
+  # Voice Cloning (OpenVoice / TTS)
+  tts:
+    model_name: "openvoice_v2"  # Placeholder - will be updated
+    device: "cuda"
+    sample_rate: 24000
+    voice_cloning_enabled: true
+    prosody_weight: 0.8
+    
+  # Vocal Separation (Demucs)
+  demucs:
+    model_name: "htdemucs"
+    device: "cuda"
+    shifts: 1
+    overlap: 0.25
+    split: true
+
+# Audio Processing
+audio:
+  sample_rate: 16000
+  chunk_duration_ms: 200
+  channels: 1  # mono
+  format: "float32"
+  normalization: true
+  silence_threshold: 0.01
+  
+# Caching
+cache:
+  enabled: true
+  backend: "redis"
+  redis_url: "redis://localhost:6379"
+  ttl_seconds: 86400  # 24 hours
+  max_cache_size_mb: 1000
+  cache_translations: true
+  cache_voice_features: true
+  
+# Performance
+performance:
+  gpu_memory_fraction: 0.9
+  batch_size: 1
+  use_fp16: true
+  compile_models: false  # PyTorch 2.0 compile
+  num_threads: 4
+  prefetch_chunks: 2
+  
+# Quality Settings
+quality:
+  translation_min_confidence: 0.7
+  voice_similarity_threshold: 0.6
+  audio_quality: "high"  # low, medium, high
+  enable_context_translation: true
+  sentence_buffer_size: 3
+  
+# Monitoring
+monitoring:
+  enable_metrics: true
+  metrics_port: 9090
+  log_performance: true
+  log_requests: true
+  
+# Security
+security:
+  cors_origins:
+    - "chrome-extension://*"
+    - "https://www.youtube.com"
+  max_audio_size_mb: 10
+  rate_limit_per_minute: 60
+  require_auth: false  # Set true for private deployments
+  
+# Paths
+paths:
+  model_cache_dir: "./models"
+  temp_dir: "./temp"
+  log_dir: "./logs"
+  
+# Feature Flags
+features:
+  enable_voice_cloning: true
+  enable_music_preservation: true
+  enable_caching: true
+  enable_auto_language_detection: true
+  enable_quality_metrics: true
+  experimental_features: false

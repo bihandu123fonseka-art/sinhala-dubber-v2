@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinhala Dubber Backend</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .status {
+            display: inline-block;
+            background: #10b981;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        
+        .status::before {
+            content: "✅ ";
+        }
+        
+        .section {
+            margin: 25px 0;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 10px;
+        }
+        
+        .section h2 {
+            color: #374151;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .url-box {
+            background: #1f2937;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            word-break: break-all;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+        
+        .steps {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+        
+        .steps li {
+            counter-increment: step-counter;
+            margin: 15px 0;
+            padding-left: 40px;
+            position: relative;
+            line-height: 1.6;
+        }
+        
+        .steps li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #667eea;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .warning {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        
+        .test-section {
+            background: #eff6ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .test-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        
+        .test-btn:hover {
+            background: #059669;
+        }
+        
+        #result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Sinhala Dubber Backend</h1>
+        <div class="status">Server Running</div>
+        
+        <div class="warning">
+            ⚠️ <strong>Note:</strong> Static spaces don't support WebSocket connections. 
+            You need to use the Colab backend instead.
+        </div>
+        
+        <div class="section">
+            <h2>🚀 Use Google Colab Backend</h2>
+            <p>Since HuggingFace Static spaces can't run WebSocket servers, use the Colab backend:</p>
+            
+            <ol class="steps">
+                <li>Open Google Colab: <a href="https://colab.research.google.com" target="_blank">colab.research.google.com</a></li>
+                <li>Create a new notebook</li>
+                <li>Copy the server code (provided separately)</li>
+                <li>Run the cell and wait for the URL</li>
+                <li>Copy the WebSocket URL (wss://...)</li>
+                <li>Add it to your Chrome extension settings</li>
+            </ol>
+        </div>
+        
+        <div class="section">
+            <h2>📋 Alternative: Use These Free Options</h2>
+            <ul style="line-height: 2;">
+                <li>✅ <strong>Google Colab</strong> - Free GPU, temporary URLs</li>
+                <li>✅ <strong>Railway.app</strong> - Free tier with persistent URLs</li>
+                <li>✅ <strong>Render.com</strong> - Free web services</li>
+                <li>✅ <strong>Fly.io</strong> - Free tier available</li>
+            </ul>
+        </div>
+        
+        <div class="test-section">
+            <h2>🧪 Extension Status</h2>
+            <p>If your extension is loaded, test it here:</p>
+            <button class="test-btn" onclick="testExtension()">Check Extension</button>
+            <div id="result"></div>
+        </div>
+    </div>
+    
+    <script>
+        function testExtension() {
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            
+            if (typeof chrome !== 'undefined' && chrome.runtime) {
+                result.className = 'success';
+                result.textContent = '✅ Chrome extension API detected! Your extension should be loaded.';
+            } else {
+                result.className = 'error';
+                result.textContent = '❌ Chrome extension API not found. Make sure the extension is loaded in chrome://extensions/';
+            }
+        }
+    </script>
+</body>
+</html>

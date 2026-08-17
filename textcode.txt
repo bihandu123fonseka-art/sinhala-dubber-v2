@@ -1,0 +1,240 @@
+========================================================================
+ SINHALA DUBBER V2 - PROJECT DOCUMENTATION
+ YouTube -> Sinhala Real-Time Dubbing System
+========================================================================
+
+------------------------------------------------------------------------
+1. OVERVIEW
+------------------------------------------------------------------------
+Sinhala Dubber v2 is a Chrome extension + Python AI backend that dubs
+YouTube videos into Sinhala in real time:
+
+  Capture  ->  Transcribe  ->  Translate  ->  Synthesize  ->  Play synced
+  (tab)       (Whisper)      (NLLB)         (MMS TTS)       (extension)
+
+The dubbed audio is voice-matched: pitch, tempo, and loudness of the
+Sinhala TTS output are shifted toward the original speaker's detected
+voice so it sounds like the speaker is talking Sinhala.
+
+Two usage modes:
+  - LIVE: audio is processed in ~2-second windows while the video plays.
+          Target latency: 1.5 - 2.5 s on CPU.
+  - DUB FIRST (Pre-Dub): record the whole video, batch-dub it on the
+          server (best translation quality, zero live delay), then play
+          the dubbed track synced to the video.
+
+------------------------------------------------------------------------
+2. ARCHITECTURE
+------------------------------------------------------------------------
++------------------------------+   WebSocket /ws (JSON + base64 PCM)
+| Chrome Extension (MV3)       | <---------------------------+
+|  - content.js: capture,      |                             |
+|    playback queue, video     |   HTTP POST /dub (WAV)      |
+|    sync, Dub First flow      |                             |
+|  - popup.js: toggle buttons  |                             |
+|  - options.js: backend list  |                             |
+|  - background/service-worker |                             |
++------------------------------+                             |
+                                                            v
++---------------------------------------------------------------+
+| FastAPI backend (backend/huggingface-spaces/app.py) :7860     |
+|  - load_config(): config.yaml + env overrides (LIVE, MODEL_   |
+|    TIER, LOAD_*, DEVICE, TORCH_THREADS)                       |
+|  - ModelManager: loads/unloads the 4 AI models                |
+|  - PipelineManager: one StreamingPipeline per WS connection   |
+|  - StreamingPipeline: windowed processing loop, voice-feature |
+|    caching per connection, audio output queue                 |
+|  - Pre-Dub job store: POST /dub -> background task ->         |
+|    GET /dub/{id} status/WAV                                   |
++---------------------------------------------------------------+
+        |
+        v
++---------------------------------------------------------------+
+| Shared AI pipeline (backend/shared/)                          |
+|  models/whisper_model.py     - STT                            |
+|  models/nllb_translator.py   - Sinhala translation            |
+|  models/voice_cloner.py      - MMS Sinhala TTS + voice match  |
+|  models/demucs_model.py      - music/vocals separation        |
+|  pipeline/audio_processor.py - orchestrates the stages        |
+|  pipeline/streaming_pipeline.py, audio_buffer.py             |
++---------------------------------------------------------------+
+
+------------------------------------------------------------------------
+3. AI PIPELINE STAGES
+------------------------------------------------------------------------
+3.1 STT - Whisper (engine: "faster" or "torch")
+    - faster-whisper (CTranslate2) with compute_type int8 on CPU:
+      4-6x faster than openai-whisper.
+    - Automatic fallback to openai-whisper if faster load fails.
+    - Live mode: "base" model. Quality mode: "large-v3".
+
+3.2 Translation - NLLB (engine: "onnx" or "torch")
+    - ONNX Runtime INT8 export via optimum (ORTModelForSeq2SeqLM),
+      greedy decoding (num_beams=1) in live mode for speed.
+    - Quality mode: facebook/nllb-200-3.3B (first start runs a
+      one-time CPU ONNX export, ~20-30 min, then cached).
+    - Live mode: facebook/nllb-200-distilled-600M.
+    - Falls back to torch if ONNX unavailable.
+
+3.3 Music/Vocals - Demucs (htdemucs)
+    - Separates vocals from music so the dub can keep the music.
+    - Disabled in live mode (LIVE=1) for speed.
+
+3.4 TTS + Voice Matching - MMS Sinhala VITS
+    - Model: tharushaudana/mms-tts-sinhala-custom-vocab-v2 (ungated).
+      (facebook/mms-tts-sin is gated and requires HF auth.)
+    - Sinhala script must be transliterated to IAST (Roman) because
+      native Sinhala script gives 0 tokens for this VITS model.
+    - Voice "cloning" = prosody matching: pitch (clamped +/- 1 octave),
+      tempo, and energy of the TTS output are shifted toward the
+      speaker's detected voice (librosa pyin with yin fallback).
+    - voice_similarity = 0.7 * pitch_similarity + 0.3 * energy_similarity
+      (an honest metric, not true timbre cloning).
+    - Voice features are extracted ONCE per connection and cached.
+
+------------------------------------------------------------------------
+4. USAGE MODES
+------------------------------------------------------------------------
+4.1 LIVE MODE
+    - Start: $env:LIVE="1"; python app.py
+    - Whisper base + NLLB distilled-600M greedy + demucs off.
+    - Content script sends 16kHz mono int16 PCM chunks over WS.
+    - StreamingPipeline accumulates chunks into ~2s windows
+      (config: audio.window_seconds) and runs the full chain once
+      per window; a short silence (>0.4s) flushes partial windows.
+    - Dubbed audio returns as int16 PCM WAV and is queued for
+      playback, synced to the video (seek jumps clear the queue).
+
+4.2 DUB FIRST (PRE-DUB) MODE
+    - Popup "Dub First" -> content script records tab audio while the
+      video plays -> click again to stop -> WAV is uploaded to
+      POST /dub -> server batch-dubs window by window -> client polls
+      GET /dub/{id} for progress -> on completion the dubbed WAV is
+      downloaded, the video seeks to where recording started, and the
+      dubbed track plays synced.
+    - Zero live delay, full translation quality (3.3B in quality mode).
+
+------------------------------------------------------------------------
+5. SETUP AND RUN
+------------------------------------------------------------------------
+5.1 BACKEND (local, fast live mode)
+    cd backend/huggingface-spaces
+    pip install -r requirements.txt
+    $env:PYTHONUTF8="1"          (required for Sinhala console output)
+    $env:LIVE="1"                (fast models)
+    python app.py                -> http://localhost:7860
+
+    Quality mode (no LIVE): whisper large-v3 + NLLB 3.3B.
+    First start downloads models and exports NLLB to ONNX (~20-30 min).
+
+5.2 ENVIRONMENT VARIABLES
+    DEVICE        cuda | cpu (default: auto-detect)
+    MODEL_TIER    full | lite | minimal (lite/minimal = base + 600M)
+    LIVE          "1" -> live mode overrides (base + 600M + demucs off)
+    TORCH_THREADS inference threads (default 12)
+    LOAD_WHISPER / LOAD_NLLB / LOAD_TTS / LOAD_DEMUCS  "0"/"1" force
+    PORT          server port (HF Spaces sets 7860)
+
+5.3 EXTENSION
+    - chrome://extensions/ -> Developer mode -> "Load unpacked" ->
+      select the chrome-extension/ folder.
+    - Or install chrome-extension/dist/sinhala-dubber-v2.zip.
+    - Options page: add backend URL ws://localhost:7860/ws -> Test.
+    - Controls: popup Start/Stop Dubbing, Dub First, video-player
+      button, Ctrl+Shift+T test tone.
+
+5.4 HUGGING FACE SPACES
+    - hf-space/ folder is the deployable Space (Docker, app_port 7860,
+      MODEL_TIER=minimal in Dockerfile). hf-space.zip is the archive.
+    - Sync after backend changes: copy app.py, config.yaml,
+      shared/, requirements.txt, Dockerfile.
+
+------------------------------------------------------------------------
+6. API REFERENCE
+------------------------------------------------------------------------
+6.1 GET /health
+    -> {"status":"healthy","models_loaded":bool,"models_loading":bool,
+        "active_connections":n,"uptime_seconds":n}
+
+6.2 WebSocket /ws (JSON messages)
+    Client -> Server:
+      {"type":"audio_chunk","chunk_id":int,"audio_data":base64(int16
+       PCM),"sample_rate":16000,"timestamp":float}
+      {"type":"ping"}  {"type":"get_status"}  {"type":"disconnect"}
+    Server -> Client:
+      {"type":"connection_established","connection_id":str,
+       "models_loaded":bool}
+      {"type":"dubbed_audio","chunk_id":int,"audio_data":base64(int16
+       PCM),"metadata":{transcription, translation, confidence,
+       voice_similarity, processing_time_ms, sample_rate,...}}
+      {"type":"pong","timestamp":float}
+      {"type":"status_update",...}  {"type":"error","message":str}
+
+6.3 Pre-Dub endpoints
+    POST /dub   multipart/form-data field "audio" (WAV file)
+      -> {"job_id":"...","status":"queued"}
+      Limits: config security.max_audio_size_mb (default 200).
+    GET /dub/{job_id}
+      -> while running: {"job_id","status":"queued|processing",
+                         "progress":0..1,"error":""}
+      -> when done:     audio/wav bytes (header X-Dub-Duration: secs)
+      -> on failure:    {"status":"error","error":"..."}
+    Input/output audio: 16 kHz mono, 16-bit PCM WAV.
+    Server-side: decodes WAV, processes in ~2s windows, reuses cached
+    voice features, concatenates dubbed windows, returns WAV.
+
+------------------------------------------------------------------------
+7. CONFIG.YAML (KEY SETTINGS)
+------------------------------------------------------------------------
+server.host/port           0.0.0.0 / 7860
+models.whisper             model_name (large-v3), device cpu,
+                           compute_type int8, engine faster
+models.nllb                model_name (3.3B default), device cpu,
+                           engine onnx, num_beams 1
+models.tts                 tharushaudana/mms-tts-sinhala-custom-vocab-v2
+models.demucs              htdemucs
+audio.sample_rate          16000
+audio.chunk_duration_ms    200
+audio.window_seconds       2.0   (live windowing)
+performance.buffer_size    20    (20 x 200ms = 4s headroom)
+security.max_audio_size_mb 200   (pre-dub upload limit)
+
+------------------------------------------------------------------------
+8. KNOWN LIMITATIONS
+------------------------------------------------------------------------
+- Voice matching is prosody-only (pitch/tempo/loudness), not true
+  timbre cloning; the dub always uses the Sinhala TTS speaker's voice
+  character. Real timbre cloning needs a speaker-conditional model
+  (XTTS/OpenVoice) trained on Sinhala (does not exist publicly).
+- Pitch shift clamped to +/- 1 octave; very different voices cannot
+  fully converge.
+- pyin pitch detection on short clips can lock onto harmonics;
+  voice_similarity is approximate.
+- Live latency floor is ~1.5 s even on GPU (transcription +
+  translation + synthesis on real speech); ~1.5-2.5 s on this CPU.
+  Use Dub First for zero live delay.
+- First NLLB 3.3B ONNX export takes ~20-30 min on CPU (one-time,
+  cached).
+- facebook/mms-tts-sin is gated; the ungated community model is used.
+- Free HF Spaces are CPU-only and too small for the full model set.
+- Windows note: huggingface_hub falls back to non-symlink caching
+  (more disk space) unless Developer Mode is enabled.
+
+------------------------------------------------------------------------
+9. VERIFICATION STATUS
+------------------------------------------------------------------------
+- Chrome extension: 21/21 tests pass (jest), lint 0 errors,
+  dist/sinhala-dubber-v2.zip packaged (12 files).
+- Backend: py_compile clean on all modified modules.
+- /dub endpoints smoke-tested end-to-end (job create -> status ->
+  graceful error when models disabled).
+- Pending: real-model LIVE run (downloads faster-whisper base + NLLB
+  600M + ONNX export) then WS round-trip latency and /dub timing test.
+- Model versions installed (verified): torch 2.11.0+cpu, transformers
+  4.57.6, onnxruntime 1.28.0, onnx 1.22.0, optimum 2.1.0,
+  optimum-onnx 0.1.0, faster-whisper 1.2.1, openai-whisper 20250625,
+  librosa 1.0.0, demucs 4.0.1, fastapi 0.136.0, uvicorn 0.44.0.
+
+------------------------------------------------------------------------
+Created: August 16, 2026
+========================================================================

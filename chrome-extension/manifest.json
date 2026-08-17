@@ -1,0 +1,92 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Sinhala Dubbing - Real-time AI Translation",
+  "short_name": "Sinhala Dubber",
+  "version": "1.0.0",
+  "description": "Real-time dubbing of YouTube videos from any language to Sinhala with voice preservation. 100% free, powered by AI.",
+  
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "storage",
+    "scripting",
+    "webRequest",
+    "offscreen"
+  ],
+  
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://*.hf.space/*",
+    "wss://*.hf.space/*",
+    "wss://*.ngrok-free.app/*",
+    "wss://*.ngrok-free.dev/*",
+    "wss://*.ngrok.io/*",
+    "ws://localhost:*/*"
+  ],
+  
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/watch*",
+        "https://m.youtube.com/watch*"
+      ],
+      "js": [
+        "src/content/content.js"
+      ],
+      "css": [
+        "src/content/content.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  
+  "action": {
+    "default_popup": "src/popup/popup.html"
+  },
+  
+  "options_page": "src/options/options.html",
+  
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ]
+    }
+  ],
+  
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  
+  "commands": {
+    "toggle-dubbing": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+D",
+        "mac": "Command+Shift+D"
+      },
+      "description": "Toggle Sinhala dubbing on/off"
+    },
+    "increase-vocal-volume": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Up"
+      },
+      "description": "Increase dubbed vocal volume"
+    },
+    "decrease-vocal-volume": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Down"
+      },
+      "description": "Decrease dubbed vocal volume"
+    }
+  }
+}

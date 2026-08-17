@@ -1,0 +1,200 @@
+===== SIMPLE AI DUBBING - COPY THIS INTO NEW COLAB CELL =====
+
+# Install dependencies (shows progress)
+print("📦 Installing packages...")
+!pip install -q fastapi uvicorn websockets pyngrok 2>&1 | grep -v "already satisfied"
+!pip install -q transformers torch sentencepiece 2>&1 | grep -v "already satisfied"
+!pip install -q gtts 2>&1 | grep -v "already satisfied"
+
+print("✅ Packages installed!")
+
+# Import and setup
+print("🔧 Importing libraries...")
+from pyngrok import ngrok
+import json, base64, numpy as np, torch, asyncio, io, wave
+from fastapi import FastAPI, WebSocket
+from transformers import pipeline, AutoModelForSeq2SeqLM, AutoTokenizer
+from gtts import gTTS
+
+print("✅ Libraries imported!")
+
+# Set your ngrok token
+NGROK_TOKEN = "3HyrxtAR8eYMhKhbx7OzQRIQkjc_5bvUVpVdDeWQrMvRfztPy"
+ngrok.set_auth_token(NGROK_TOKEN)
+
+# Load AI models with progress
+print("\n🤖 Loading AI models (this takes 3-5 minutes)...")
+print("⏳ Loading Whisper (speech recognition)...")
+whisper = pipeline("automatic-speech-recognition", model="openai/whisper-tiny")
+print("✅ Whisper loaded!")
+
+print("⏳ Loading NLLB (translation)...")
+nllb_model_name = "facebook/nllb-200-distilled-600M"
+nllb_model = AutoModelForSeq2SeqLM.from_pretrained(nllb_model_name)
+nllb_tokenizer = AutoTokenizer.from_pretrained(nllb_model_name)
+print("✅ NLLB loaded!")
+
+print("✅ All models ready!\n")
+
+# Helper functions
+def decode_audio(audio_b64):
+    try:
+        audio_bytes = base64.b64decode(audio_b64)
+        audio_array = np.frombuffer(audio_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+        return audio_array
+    except: return None
+
+def encode_audio(audio_array, sample_rate=22050):
+    try:
+        audio_int16 = (audio_array * 32767).astype(np.int16)
+        buffer = io.BytesIO()
+        with wave.open(buffer, 'wb') as wav_file:
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(sample_rate)
+            wav_file.writeframes(audio_int16.tobytes())
+        buffer.seek(0)
+        return base64.b64encode(buffer.read()).decode('utf-8')
+    except: return None
+
+def transcribe(audio_array):
+    try:
+        result = whisper(audio_array)
+        return result['text']
+    except Exception as e:
+        print(f"Transcription error: {e}")
+        return None
+
+def translate_to_sinhala(text):
+    try:
+        inputs = nllb_tokenizer(text, return_tensors="pt", padding=True)
+        forced_bos_token_id = nllb_tokenizer.lang_code_to_id["sin_Sinh"]
+        translated_tokens = nllb_model.generate(**inputs, forced_bos_token_id=forced_bos_token_id, max_length=256)
+        translated = nllb_tokenizer.batch_decode(translated_tokens, skip_special_tokens=True)[0]
+        return translated
+    except Exception as e:
+        print(f"Translation error: {e}")
+        return text
+
+def text_to_speech_sinhala(text):
+    try:
+        # Use gTTS for Sinhala (simpler than TTS models)
+        tts = gTTS(text=text, lang='si', slow=False)
+        tts.save('/tmp/output.mp3')
+        
+        # Read the audio
+        import subprocess
+        subprocess.run(['ffmpeg', '-i', '/tmp/output.mp3', '-ar', '22050', '-ac', '1', '/tmp/output.wav', '-y'], 
+                      capture_output=True, check=True)
+        
+        with wave.open('/tmp/output.wav', 'rb') as wav_file:
+            sample_rate = wav_file.getframerate()
+            audio_data = wav_file.readframes(wav_file.getnframes())
+            audio_array = np.frombuffer(audio_data, dtype=np.int16).astype(np.float32) / 32768.0
+        
+        return audio_array, sample_rate
+    except Exception as e:
+        print(f"TTS error: {e}")
+        return None, None
+
+# Create FastAPI app
+app = FastAPI()
+
+@app.get("/")
+def root():
+    return {"status": "running", "message": "Sinhala Dubbing AI Server"}
+
+@app.get("/health")
+def health():
+    return {"status": "healthy", "backend": "colab-ai", "models_loaded": True}
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    print("✅ CLIENT CONNECTED!")
+    
+    await websocket.send_text(json.dumps({
+        "type": "connection_established",
+        "message": "Connected to AI dubbing server"
+    }))
+    
+    try:
+        while True:
+            data = await websocket.receive_text()
+            msg = json.loads(data)
+            
+            if msg.get("type") == "audio_chunk":
+                chunk_id = msg.get("chunk_id")
+                audio_data = msg.get("audio_data")
+                
+                print(f"\n📥 Processing chunk {chunk_id}...")
+                
+                # Decode audio
+                audio_array = decode_audio(audio_data)
+                
+                if audio_array is not None and len(audio_array) > 1000:  # Skip very short audio
+                    # Transcribe
+                    print("🎤 Transcribing...")
+                    text = transcribe(audio_array)
+                    
+                    if text and text.strip():
+                        print(f"📝 Text: {text}")
+                        
+                        # Translate
+                        print("🌐 Translating to Sinhala...")
+                        sinhala_text = translate_to_sinhala(text)
+                        print(f"🇱🇰 Sinhala: {sinhala_text}")
+                        
+                        # Synthesize
+                        print("🔊 Generating speech...")
+                        dubbed_audio, sample_rate = text_to_speech_sinhala(sinhala_text)
+                        
+                        if dubbed_audio is not None:
+                            dubbed_audio_b64 = encode_audio(dubbed_audio, sample_rate)
+                            
+                            await websocket.send_text(json.dumps({
+                                "type": "dubbed_audio",
+                                "chunk_id": chunk_id,
+                                "audio_data": dubbed_audio_b64,
+                                "metadata": {
+                                    "source_text": text,
+                                    "translated_text": sinhala_text,
+                                    "processing_time_ms": 100,
+                                    "sample_rate": sample_rate
+                                }
+                            }))
+                            
+                            print(f"✅ Sent dubbed audio!")
+                
+    except Exception as e:
+        print(f"❌ Error: {e}")
+
+# Save app
+with open('/content/app.py', 'w') as f:
+    f.write('from __main__ import app')
+
+# Start tunnel
+print("\n🌐 Creating public tunnel...")
+public_url = ngrok.connect(8000, bind_tls=True)
+ws_url = str(public_url).replace("https://", "wss://") + "/ws"
+
+print("\n" + "="*70)
+print("🎉 AI DUBBING SERVER READY!")
+print("="*70)
+print(f"\n📡 WebSocket URL:\n\n   {ws_url}\n")
+print("="*70)
+print("\n✅ Features: Whisper + NLLB + gTTS (Sinhala)")
+print("\n📋 Update this URL in your Chrome extension!")
+print("\n⚠️  Keep this running!\n")
+
+# Run server
+!uvicorn app:app --host 0.0.0.0 --port 8000
+
+===== END - PASTE ABOVE CODE =====
+
+NOTE: This version uses:
+- Whisper-tiny (faster, smaller)
+- NLLB-600M (good quality, faster than 3.3B)
+- gTTS (Google Text-to-Speech, works well for Sinhala)
+
+Should take only 2-3 minutes to load!

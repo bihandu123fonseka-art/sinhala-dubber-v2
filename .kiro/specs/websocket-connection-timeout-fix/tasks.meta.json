@@ -1,0 +1,265 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860491920
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860507150
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861227784
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860491970
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861236050
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861739621
+      }
+    ],
+    "3.1 Remove hardcoded fallback URL and implement automatic test mode": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492019
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861756869
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861875713
+      }
+    ],
+    "3.2 Implement backend health check function": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492076
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861885998
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861886727
+      }
+    ],
+    "3.3 Integrate health check into startDubbing flow": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492136
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861887555
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861888419
+      }
+    ],
+    "3.4 Extract test mode interval logic to separate method": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492184
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861889217
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861889958
+      }
+    ],
+    "3.5 Improve error messages with actionable guidance": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492231
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861890773
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861891545
+      }
+    ],
+    "3.6 Enhance demo audio generator (optional quality improvement)": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492276
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861892355
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861893189
+      }
+    ],
+    "3.7 Add test mode toggle to options page HTML": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492324
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786861913906
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862010444
+      }
+    ],
+    "3.8 Load test mode setting in options page JavaScript": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492364
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862019385
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862020223
+      }
+    ],
+    "3.9 Save test mode setting in options page JavaScript": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492409
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862021003
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862021805
+      }
+    ],
+    "3.10 Update backend test function to use health check": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492453
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862022597
+      },
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786862023442
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786863886548
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786864211512
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786864302084
+      }
+    ],
+    "3.11 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492494
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786863886830
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786864319757
+      }
+    ],
+    "3.12 Verify preservation tests still pass": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492533
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786863887017
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e0d2fbfd-9923-464e-829a-421b197e8780",
+        "chatSessionId": "sess_12b43324-f40f-4558-b019-e7a58759c36e",
+        "timestamp": 1786860492585
+      },
+      {
+        "executionId": "162f3531-241d-44ab-8532-dddfc8f5ed64",
+        "chatSessionId": "sess_0b33fb12-ca47-44e3-9f1c-d80829385efc",
+        "timestamp": 1786863887129
+      }
+    ]
+  }
+}

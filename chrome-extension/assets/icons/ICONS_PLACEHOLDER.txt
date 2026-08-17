@@ -1,0 +1,8 @@
+Icon files should be placed here.
+
+For now, we'll update manifest.json to not require icons for development.
+
+To create proper icons later:
+- Use any image editor to create PNG files
+- Sizes needed: 16x16, 32x32, 48x48, 128x128
+- Icon should be the microphone emoji or similar

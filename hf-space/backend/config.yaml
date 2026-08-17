@@ -1,0 +1,55 @@
+# Hugging Face Spaces Configuration
+
+server:
+  host: "0.0.0.0"
+  port: 7860  # HF Spaces default port
+  workers: 1
+  log_level: "info"
+  max_concurrent_connections: 10
+  chunk_response_timeout_s: 60
+
+models:
+  whisper:
+    model_name: "large-v3"  # faster-whisper model name (tiny/base/small/medium/large-v3)
+    device: "cpu"
+    compute_type: "int8"  # int8 = 4-6x faster on CPU
+    engine: "faster"      # faster-whisper (CTranslate2); falls back to openai-whisper
+
+  nllb:
+    model_name: "facebook/nllb-200-3.3B"  # quality default; live mode switches to distilled-600M
+    device: "cpu"
+    engine: "onnx"        # ONNX Runtime INT8 export; falls back to torch
+    num_beams: 1          # greedy decoding = fastest; 5 for better quality
+    target_language: "sin_Sinh"
+
+  tts:
+    model_name: "tharushaudana/mms-tts-sinhala-custom-vocab-v2"  # Sinhala VITS (transformers)
+    device: "cpu"
+    voice_cloning_enabled: true
+
+  demucs:
+    model_name: "htdemucs"
+    device: "cpu"
+
+audio:
+  sample_rate: 16000
+  chunk_duration_ms: 200
+  window_seconds: 2.0   # live pipeline accumulates ~2s of audio per STT/translate/TTS pass
+  channels: 1
+
+cache:
+  enabled: true
+  backend: "redis"
+  redis_url: "redis://localhost:6379"
+  ttl_seconds: 86400
+
+performance:
+  gpu_memory_fraction: 0.9
+  batch_size: 1
+  use_fp16: false
+  buffer_size: 20       # 20 x 200ms = 4s of headroom for the windowed pipeline
+
+security:
+  cors_origins:
+    - "chrome-extension://*"
+  max_audio_size_mb: 200  # raised for Pre-Dub (full-video uploads)

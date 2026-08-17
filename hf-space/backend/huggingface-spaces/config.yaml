@@ -1,0 +1,49 @@
+# Hugging Face Spaces Configuration
+
+server:
+  host: "0.0.0.0"
+  port: 7860  # HF Spaces default port
+  workers: 1
+  log_level: "info"
+  max_concurrent_connections: 10
+
+models:
+  whisper:
+    model_name: "large-v3"  # openai-whisper model name (not a Hugging Face repo id)
+    device: "cpu"
+    compute_type: "float16"
+    
+  nllb:
+    model_name: "facebook/nllb-200-distilled-600M"
+    device: "cpu"
+    target_language: "sin_Sinh"
+    
+  tts:
+    model_name: "tharushaudana/mms-tts-sinhala-custom-vocab-v2"  # Sinhala VITS (transformers)
+    device: "cpu"
+    voice_cloning_enabled: true
+    
+  demucs:
+    model_name: "htdemucs"
+    device: "cpu"
+
+audio:
+  sample_rate: 16000
+  chunk_duration_ms: 200
+  channels: 1
+
+cache:
+  enabled: true
+  backend: "redis"
+  redis_url: "redis://localhost:6379"
+  ttl_seconds: 86400
+
+performance:
+  gpu_memory_fraction: 0.9
+  batch_size: 1
+  use_fp16: true
+
+security:
+  cors_origins:
+    - "chrome-extension://*"
+  max_audio_size_mb: 10

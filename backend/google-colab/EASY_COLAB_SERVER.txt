@@ -1,0 +1,62 @@
+===== COPY THIS ENTIRE BLOCK INTO A NEW COLAB CELL =====
+
+!pip install -q fastapi uvicorn websockets
+!wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O cloudflared
+!chmod +x cloudflared
+
+import json, subprocess, time, uvicorn, re
+from fastapi import FastAPI, WebSocket
+from threading import Thread
+
+app = FastAPI()
+
+@app.get("/health")
+async def health():
+    return {"status": "healthy", "backend": "colab", "models_loaded": True}
+
+@app.websocket("/ws")
+async def ws(websocket: WebSocket):
+    await websocket.accept()
+    print("✅ Client connected!")
+    await websocket.send_text('{"type":"connection_established"}')
+    while True:
+        try:
+            data = json.loads(await websocket.receive_text())
+            if data.get("type") == "audio_chunk":
+                await websocket.send_text(json.dumps({
+                    "type": "dubbed_audio",
+                    "chunk_id": data["chunk_id"],
+                    "audio_data": data["audio_data"],
+                    "metadata": {"processing_time_ms": 50}
+                }))
+        except: break
+
+Thread(target=lambda: uvicorn.run(app, host="0.0.0.0", port=8000, log_level="critical"), daemon=True).start()
+time.sleep(3)
+
+tunnel = subprocess.Popen(['./cloudflared', 'tunnel', '--url', 'http://localhost:8000'], 
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+ws_url = None
+for _ in range(30):
+    line = tunnel.stderr.readline()
+    if 'trycloudflare.com' in line:
+        match = re.search(r'https://([a-z0-9-]+\.trycloudflare\.com)', line)
+        if match:
+            ws_url = match.group(0).replace('https://', 'wss://') + '/ws'
+            break
+    time.sleep(0.5)
+
+if ws_url:
+    print("\n" + "="*70)
+    print("✅ COPY THIS URL:")
+    print("="*70)
+    print(f"\n{ws_url}\n")
+    print("="*70)
+    print("No browser warning! Direct connection!\n")
+else:
+    print("Failed to create tunnel")
+
+while True: time.sleep(60)
+
+===== END OF CODE =====

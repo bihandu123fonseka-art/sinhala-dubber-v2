@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sinhala Dubber Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ Sinhala Dubber Settings</h1>
+    
+    <div id="status" class="status"></div>
+    
+    <div class="section">
+      <h2>Backend Servers</h2>
+      <p>Add your backend WebSocket URLs here. The extension will automatically select the best available backend.</p>
+      
+      <div id="backends-list" class="backend-list"></div>
+      
+      <button id="add-backend-btn">+ Add Backend</button>
+    </div>
+    
+    <div class="section">
+      <h2>Audio Settings</h2>
+      <label>
+        Vocal Volume: <span id="vocal-volume-display">100%</span>
+        <input type="range" id="vocal-volume" min="0" max="200" value="100">
+      </label>
+      <br><br>
+      <label>
+        Music Volume: <span id="music-volume-display">30%</span>
+        <input type="range" id="music-volume" min="0" max="100" value="30">
+      </label>
+    </div>
+    
+    <div class="section">
+      <h2>Performance</h2>
+      <label>
+        <input type="checkbox" id="auto-reconnect" checked>
+        Auto-reconnect on disconnection
+      </label>
+      <br>
+      <label>
+        <input type="checkbox" id="show-translation" checked>
+        Show translation text overlay
+      </label>
+    </div>
+    
+    <div class="section">
+      <h2>Test Mode</h2>
+      <p>Test mode plays demo audio without connecting to backend. Use this to verify audio playback works.</p>
+      <label>
+        <input type="checkbox" id="test-mode">
+        Enable Test Mode (bypass backend connection)
+      </label>
+      <br>
+      <p class="help-text">
+        💡 Tip: You can also press <kbd>Ctrl+Shift+T</kbd> while watching videos to test audio playback.
+      </p>
+    </div>
+    
+    <button id="save-settings-btn">Save Settings</button>
+    <button id="reset-defaults-btn" class="btn-danger">Reset to Defaults</button>
+  </div>
+  
+  <script src="options.js"></script>
+</body>
+</html>

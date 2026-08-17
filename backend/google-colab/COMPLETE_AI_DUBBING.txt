@@ -1,0 +1,272 @@
+===== COMPLETE AI DUBBING SERVER - PASTE INTO NEW COLAB CELL =====
+
+# Install all dependencies
+!pip install -q fastapi uvicorn websockets pyngrok
+!pip install -q transformers torch torchaudio accelerate
+!pip install -q sentencepiece protobuf
+!pip install -q TTS
+
+# Set ngrok token
+NGROK_TOKEN = "3HyrxtAR8eYMhKhbx7OzQRIQkjc_5bvUVpVdDeWQrMvRfztPy"
+
+print("📦 Installing models... This will take a few minutes...")
+
+from pyngrok import ngrok
+import asyncio
+import json
+import base64
+import numpy as np
+import torch
+from fastapi import FastAPI, WebSocket
+from transformers import pipeline, AutoModelForSeq2SeqLM, AutoTokenizer
+from TTS.api import TTS
+import io
+import wave
+
+print("🔧 Loading AI models...")
+
+# Load Whisper for speech-to-text (using smaller model for speed)
+print("Loading Whisper (speech recognition)...")
+whisper = pipeline(
+    "automatic-speech-recognition",
+    model="openai/whisper-small",  # Using small for faster processing
+    device="cuda" if torch.cuda.is_available() else "cpu"
+)
+
+# Load NLLB for translation
+print("Loading NLLB (translation)...")
+nllb_model_name = "facebook/nllb-200-distilled-600M"  # Smaller model for Colab
+nllb_model = AutoModelForSeq2SeqLM.from_pretrained(nllb_model_name)
+nllb_tokenizer = AutoTokenizer.from_pretrained(nllb_model_name)
+
+if torch.cuda.is_available():
+    nllb_model = nllb_model.to("cuda")
+
+# Load TTS for text-to-speech
+print("Loading TTS (voice synthesis)...")
+tts = TTS(model_name="tts_models/en/ljspeech/tacotron2-DDC", progress_bar=False)
+
+print("✅ All models loaded!")
+
+# Helper functions
+def decode_audio_base64(audio_base64):
+    """Decode base64 audio to numpy array"""
+    try:
+        audio_bytes = base64.b64decode(audio_base64)
+        # Assume 16-bit PCM, mono, 16kHz
+        audio_array = np.frombuffer(audio_bytes, dtype=np.int16)
+        # Normalize to [-1, 1]
+        audio_array = audio_array.astype(np.float32) / 32768.0
+        return audio_array
+    except Exception as e:
+        print(f"Error decoding audio: {e}")
+        return None
+
+def encode_audio_base64(audio_array, sample_rate=16000):
+    """Encode numpy array to base64 audio"""
+    try:
+        # Convert to 16-bit PCM
+        audio_int16 = (audio_array * 32767).astype(np.int16)
+        
+        # Create WAV file in memory
+        buffer = io.BytesIO()
+        with wave.open(buffer, 'wb') as wav_file:
+            wav_file.setnchannels(1)  # Mono
+            wav_file.setsampwidth(2)  # 16-bit
+            wav_file.setframerate(sample_rate)
+            wav_file.writeframes(audio_int16.tobytes())
+        
+        # Get bytes and encode to base64
+        buffer.seek(0)
+        audio_base64 = base64.b64encode(buffer.read()).decode('utf-8')
+        return audio_base64
+    except Exception as e:
+        print(f"Error encoding audio: {e}")
+        return None
+
+def transcribe_audio(audio_array):
+    """Transcribe audio using Whisper"""
+    try:
+        result = whisper(audio_array, return_timestamps=False)
+        return result['text']
+    except Exception as e:
+        print(f"Transcription error: {e}")
+        return None
+
+def translate_to_sinhala(text, source_lang="eng_Latn"):
+    """Translate text to Sinhala using NLLB"""
+    try:
+        # NLLB language codes
+        # eng_Latn = English, sin_Sinh = Sinhala
+        inputs = nllb_tokenizer(text, return_tensors="pt", padding=True)
+        
+        if torch.cuda.is_available():
+            inputs = {k: v.to("cuda") for k, v in inputs.items()}
+        
+        # Force Sinhala as target language
+        forced_bos_token_id = nllb_tokenizer.lang_code_to_id["sin_Sinh"]
+        
+        translated_tokens = nllb_model.generate(
+            **inputs,
+            forced_bos_token_id=forced_bos_token_id,
+            max_length=256
+        )
+        
+        translated_text = nllb_tokenizer.batch_decode(
+            translated_tokens, 
+            skip_special_tokens=True
+        )[0]
+        
+        return translated_text
+    except Exception as e:
+        print(f"Translation error: {e}")
+        return text
+
+def synthesize_speech(text):
+    """Synthesize speech from text using TTS"""
+    try:
+        # Generate audio to file
+        tts.tts_to_file(text=text, file_path="/tmp/output.wav")
+        
+        # Read the audio file
+        with wave.open("/tmp/output.wav", 'rb') as wav_file:
+            sample_rate = wav_file.getframerate()
+            audio_data = wav_file.readframes(wav_file.getnframes())
+            audio_array = np.frombuffer(audio_data, dtype=np.int16).astype(np.float32) / 32768.0
+        
+        return audio_array, sample_rate
+    except Exception as e:
+        print(f"TTS error: {e}")
+        return None, None
+
+# Create FastAPI app
+app = FastAPI()
+
+@app.get("/")
+def root():
+    return {"status": "running", "message": "Sinhala Dubbing AI Server"}
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "backend": "colab-ai",
+        "models_loaded": True,
+        "gpu_available": torch.cuda.is_available()
+    }
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    print("✅ CLIENT CONNECTED!")
+    
+    await websocket.send_text(json.dumps({
+        "type": "connection_established",
+        "message": "Connected to AI dubbing server"
+    }))
+    
+    try:
+        while True:
+            data = await websocket.receive_text()
+            msg = json.loads(data)
+            
+            if msg.get("type") == "audio_chunk":
+                chunk_id = msg.get("chunk_id")
+                audio_data = msg.get("audio_data")
+                
+                print(f"📥 Processing chunk {chunk_id}...")
+                start_time = asyncio.get_event_loop().time()
+                
+                # Decode audio
+                audio_array = decode_audio_base64(audio_data)
+                
+                if audio_array is not None and len(audio_array) > 0:
+                    # Step 1: Transcribe (Speech-to-Text)
+                    print(f"🎤 Transcribing...")
+                    transcribed_text = transcribe_audio(audio_array)
+                    
+                    if transcribed_text:
+                        print(f"📝 Transcribed: {transcribed_text}")
+                        
+                        # Step 2: Translate to Sinhala
+                        print(f"🌐 Translating...")
+                        translated_text = translate_to_sinhala(transcribed_text)
+                        print(f"🇱🇰 Translated: {translated_text}")
+                        
+                        # Step 3: Synthesize speech (Text-to-Speech)
+                        print(f"🔊 Synthesizing speech...")
+                        dubbed_audio, sample_rate = synthesize_speech(translated_text)
+                        
+                        if dubbed_audio is not None:
+                            # Encode audio back to base64
+                            dubbed_audio_base64 = encode_audio_base64(dubbed_audio, sample_rate)
+                            
+                            # Calculate processing time
+                            processing_time = (asyncio.get_event_loop().time() - start_time) * 1000
+                            
+                            # Send dubbed audio back
+                            await websocket.send_text(json.dumps({
+                                "type": "dubbed_audio",
+                                "chunk_id": chunk_id,
+                                "audio_data": dubbed_audio_base64,
+                                "metadata": {
+                                    "source_text": transcribed_text,
+                                    "translated_text": translated_text,
+                                    "source_language": "en",
+                                    "target_language": "si",
+                                    "processing_time_ms": int(processing_time),
+                                    "sample_rate": sample_rate
+                                }
+                            }))
+                            
+                            print(f"✅ Sent dubbed chunk {chunk_id} ({int(processing_time)}ms)")
+                        else:
+                            print(f"❌ TTS failed for chunk {chunk_id}")
+                    else:
+                        print(f"❌ Transcription failed for chunk {chunk_id}")
+                else:
+                    print(f"⚠️ Empty or invalid audio in chunk {chunk_id}")
+                    
+    except Exception as e:
+        print(f"❌ WebSocket error: {e}")
+
+# Set ngrok token
+ngrok.set_auth_token(NGROK_TOKEN)
+
+# Save app to file
+with open('/content/app.py', 'w') as f:
+    f.write('''
+import sys
+sys.path.insert(0, '/content')
+from __main__ import app
+''')
+
+# Start tunnel
+print("\n🌐 Creating ngrok tunnel...")
+public_url = ngrok.connect(8000, bind_tls=True)
+ws_url = str(public_url).replace("https://", "wss://") + "/ws"
+
+print("\n" + "="*70)
+print("🎉 AI DUBBING SERVER READY!")
+print("="*70)
+print(f"\n📡 WebSocket URL:\n\n   {ws_url}\n")
+print("="*70)
+print("\n🔥 Features:")
+print("  ✅ Whisper speech recognition")
+print("  ✅ NLLB translation to Sinhala")
+print("  ✅ TTS voice synthesis")
+print("  ✅ GPU acceleration:", "Yes" if torch.cuda.is_available() else "No")
+print("\n📋 Update this URL in your Chrome extension settings!")
+print("\n⚠️  Keep this cell running!\n")
+
+# Run server
+!uvicorn app:app --host 0.0.0.0 --port 8000
+
+===== END - THIS IS THE COMPLETE AI VERSION =====
+
+NOTES:
+- This uses smaller models to fit in Colab's free tier
+- Processing time will be ~2-5 seconds per chunk
+- For faster processing, upgrade to Colab Pro with better GPU
+- The TTS model is English-based, so Sinhala pronunciation may not be perfect
+- For better Sinhala TTS, you'd need a Sinhala-specific TTS model

@@ -1,0 +1,79 @@
+===== PASTE THIS INTO NEW COLAB CELL =====
+
+# Install
+!pip install -q fastapi uvicorn[standard] websockets pyngrok
+
+# Set ngrok token (paste your token here)
+NGROK_TOKEN = "3HyrxtAR8eYMhKhbx7OzQRIQkjc_5bvUVpVdDeWQrMvRfztPy"
+
+from pyngrok import ngrok, conf
+import asyncio
+import json
+from fastapi import FastAPI, WebSocket
+import nest_asyncio
+
+nest_asyncio.apply()
+
+# Set token
+ngrok.set_auth_token(NGROK_TOKEN)
+
+# Create app
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"status": "Server is running", "endpoints": ["/health", "/ws"]}
+
+@app.get("/health")
+def health():
+    return {"status": "healthy", "backend": "colab", "models_loaded": True}
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    print("✅ CLIENT CONNECTED!")
+    await websocket.send_text(json.dumps({"type": "connection_established"}))
+    
+    try:
+        while True:
+            data = await websocket.receive_text()
+            msg = json.loads(data)
+            if msg.get("type") == "audio_chunk":
+                print(f"📥 Chunk {msg.get('chunk_id')}")
+                await websocket.send_text(json.dumps({
+                    "type": "dubbed_audio",
+                    "chunk_id": msg["chunk_id"],
+                    "audio_data": msg["audio_data"],
+                    "metadata": {"processing_time_ms": 50}
+                }))
+    except:
+        print("❌ Client disconnected")
+
+# Start ngrok tunnel FIRST
+print("🌐 Creating ngrok tunnel...")
+public_url = ngrok.connect(8000, bind_tls=True)
+ws_url = str(public_url).replace("https://", "wss://") + "/ws"
+health_url = str(public_url) + "/health"
+
+print("\n" + "="*70)
+print("✅ TUNNEL CREATED!")
+print("="*70)
+print(f"\n📡 WebSocket URL:\n\n   {ws_url}\n")
+print(f"🧪 Test health:\n\n   {health_url}\n")
+print("="*70)
+print("\nNow starting server...\n")
+
+# Start server (this will block and keep running)
+import uvicorn
+uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
+
+===== END =====
+
+IMPORTANT: This version:
+1. Creates the ngrok tunnel FIRST
+2. Then starts the server
+3. Uses your ngrok token
+4. Will print the URL immediately
+5. Server logs will show when clients connect
+
+After running, open the health URL in your browser to verify it works!

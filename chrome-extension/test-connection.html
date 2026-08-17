@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test WebSocket Connection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        #log {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            min-height: 200px;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🎙️ WebSocket Connection Tester</h1>
+    
+    <input type="text" id="wsUrl" 
+           value="wss://unshaven-awaken-preacher.ngrok-free.dev/ws" 
+           placeholder="Enter WebSocket URL">
+    
+    <button onclick="testConnection()">Test Connection</button>
+    <button onclick="clearLog()">Clear Log</button>
+    
+    <div id="log"></div>
+    
+    <script>
+        let ws = null;
+        
+        function log(message, className = '') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div class="${className}">[${time}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function testConnection() {
+            const url = document.getElementById('wsUrl').value;
+            
+            if (ws) {
+                log('Closing existing connection...', 'error');
+                ws.close();
+            }
+            
+            log(`Connecting to: ${url}`, 'success');
+            
+            try {
+                ws = new WebSocket(url);
+                
+                ws.onopen = () => {
+                    log('✅ Connected successfully!', 'success');
+                    
+                    // Send test message
+                    const testMsg = JSON.stringify({
+                        type: 'audio_chunk',
+                        chunk_id: 'test-1',
+                        audio_data: 'dGVzdA==',  // 'test' in base64
+                        metadata: { test: true }
+                    });
+                    ws.send(testMsg);
+                    log('📤 Sent test message', 'success');
+                };
+                
+                ws.onmessage = (event) => {
+                    log('📥 Received: ' + event.data, 'success');
+                    try {
+                        const data = JSON.parse(event.data);
+                        log('   Type: ' + data.type, 'success');
+                    } catch (e) {}
+                };
+                
+                ws.onerror = (error) => {
+                    log('❌ Error: ' + error.message || 'Connection failed', 'error');
+                };
+                
+                ws.onclose = (event) => {
+                    log(`Connection closed (code: ${event.code}, reason: ${event.reason || 'none'})`, 'error');
+                };
+                
+            } catch (error) {
+                log('❌ Exception: ' + error.message, 'error');
+            }
+        }
+        
+        // Auto-test on load
+        window.onload = () => {
+            log('Ready to test. Click "Test Connection" button.');
+        };
+    </script>
+</body>
+</html>

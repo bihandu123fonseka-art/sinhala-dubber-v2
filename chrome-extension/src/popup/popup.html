@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sinhala Dubber</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <span class="logo-icon">🎙️</span>
+        <h1>Sinhala Dubber</h1>
+      </div>
+      <div class="version">v1.0.0</div>
+    </div>
+
+    <!-- Status Section -->
+    <div class="status-section">
+      <div class="status-card" id="status-card">
+        <div class="status-indicator" id="status-indicator">
+          <span class="status-dot"></span>
+          <span class="status-text">Inactive</span>
+        </div>
+        <div class="status-details" id="status-details">
+          <div class="status-item">
+            <span>Backend:</span>
+            <span id="backend-name">-</span>
+          </div>
+          <div class="status-item">
+            <span>Latency:</span>
+            <span id="latency">-</span>
+          </div>
+          <div class="status-item" id="chunks-item" style="display: none;">
+            <span>Processed:</span>
+            <span id="chunks-processed">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="actions-section">
+      <button class="btn btn-primary" id="toggle-btn">
+        <span class="btn-icon">▶️</span>
+        <span class="btn-text">Start Dubbing</span>
+      </button>
+      
+      <button class="btn btn-secondary btn-predub" id="predub-btn" title="Dub First: record the whole video, batch-dub on server, play in sync. Best quality, zero live delay.">
+        <span class="btn-icon">⏱️</span>
+        <span class="btn-text">Dub First</span>
+      </button>
+      
+      <div class="quick-actions">
+        <button class="btn btn-secondary" id="settings-btn" title="Settings">
+          <span>⚙️</span>
+        </button>
+        <button class="btn btn-secondary" id="help-btn" title="Help">
+          <span>❓</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="info-section">
+      <p class="info-text" id="info-text">
+        Go to YouTube and click the dubbing button in the video player, 
+        or use <kbd>Ctrl+Shift+D</kbd>
+      </p>
+      <p class="info-text info-sub">
+        <strong>Dub First</strong>: play/pause the video, then click Dub First again to process.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <a href="#" id="options-link">Advanced Settings</a>
+      <span class="divider">•</span>
+      <a href="https://github.com/yourusername/sinhala-dubber-v2" target="_blank">GitHub</a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
