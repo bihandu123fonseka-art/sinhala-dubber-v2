@@ -31,10 +31,12 @@ env/
 *.onnx
 *.bin
 *.safetensors
-models/
 checkpoints/
 *.h5
 *.pb
+
+# Keep model source code (not model weights)
+!backend/shared/models/
 
 # Jupyter Notebook
 .ipynb_checkpoints
